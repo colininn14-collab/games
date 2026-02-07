@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crypto Clicker</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-dark: #0a0e17;
+    --bg-card: #111827;
+    --bg-card-hover: #1a2332;
+    --gold: #f7931a;
+    --gold-glow: #f7931a66;
+    --green: #00e676;
+    --cyan: #00e5ff;
+    --purple: #b388ff;
+    --red: #ff5252;
+    --text: #e0e0e0;
+    --text-dim: #7a8ba5;
+  }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: 
+      linear-gradient(rgba(247,147,26,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(247,147,26,0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .header {
+    text-align: center;
+    padding: 30px 0 20px;
+  }
+
+  .header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 2.4rem;
+    background: linear-gradient(135deg, var(--gold), #ffd54f, var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+  }
+
+  .header .subtitle {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+
+  .stat { text-align: center; }
+
+  .stat-label {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .stat-value.per-sec { color: var(--green); font-size: 1rem; }
+
+  .coin-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 30px 0;
+    position: relative;
+  }
+
+  .coin-btn {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    background: radial-gradient(circle at 40% 35%, #ffd54f, var(--gold), #c56a00);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 0 0 40px var(--gold-glow), inset 0 -4px 8px rgba(0,0,0,0.3);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .coin-btn:hover {
+    box-shadow: 0 0 60px var(--gold-glow), inset 0 -4px 8px rgba(0,0,0,0.3);
+  }
+
+  .coin-btn:active {
+    transform: scale(0.93);
+    box-shadow: 0 0 20px var(--gold-glow), inset 0 -2px 4px rgba(0,0,0,0.3);
+  }
+
+  .coin-btn .symbol {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    font-size: 3.5rem;
+    pointer-events: none;
+  }
+
+  .float-text {
+    position: absolute;
+    pointer-events: none;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--gold);
+    text-shadow: 0 0 10px var(--gold-glow);
+    animation: floatUp 1s ease-out forwards;
+    z-index: 99;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-80px) scale(1.3); }
+  }
+
+  .click-power {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.75rem;
+    margin-top: -10px;
+    margin-bottom: 20px;
+  }
+
+  .click-power span { color: var(--gold); font-weight: bold; }
+
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid rgba(247,147,26,0.15);
+    padding-bottom: 8px;
+    margin: 25px 0 15px;
+  }
+
+  .upgrades-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .upgrades-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1.8rem; }
+    .coin-btn { width: 150px; height: 150px; }
+    .coin-btn .symbol { font-size: 2.8rem; }
+  }
+
+  .upgrade-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(247,147,26,0.1);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upgrade-card:hover:not(.locked) {
+    background: var(--bg-card-hover);
+    border-color: rgba(247,147,26,0.3);
+    transform: translateY(-2px);
+  }
+
+  .upgrade-card.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .upgrade-card.locked::after {
+    content: '🔒';
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 1rem;
+  }
+
+  .upgrade-icon { font-size: 1.5rem; margin-bottom: 6px; }
+
+  .upgrade-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .upgrade-desc {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .upgrade-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .upgrade-cost {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.7rem;
+    color: var(--gold);
+  }
+
+  .upgrade-owned { font-size: 0.65rem; color: var(--cyan); }
+
+  .achievements-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .achievement {
+    background: var(--bg-card);
+    border: 1px solid rgba(247,147,26,0.1);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.3;
+    transition: all 0.3s;
+  }
+
+  .achievement.unlocked {
+    opacity: 1;
+    border-color: var(--gold);
+    box-shadow: 0 0 15px rgba(247,147,26,0.1);
+  }
+
+  .achievement-icon { font-size: 1.2rem; }
+
+  .toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--gold);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 0.8rem;
+    box-shadow: 0 0 30px var(--gold-glow);
+    z-index: 999;
+    animation: slideIn 0.4s ease-out, fadeOut 0.4s ease-in 2.5s forwards;
+    max-width: 300px;
+  }
+
+  .toast .toast-title {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    color: var(--gold);
+    font-size: 0.7rem;
+    margin-bottom: 3px;
+  }
+
+  @keyframes slideIn {
+    from { transform: translateX(100px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @keyframes fadeOut {
+    to { opacity: 0; transform: translateX(40px); }
+  }
+
+  .prestige-area { text-align: center; margin: 30px 0; }
+
+  .prestige-btn {
+    background: linear-gradient(135deg, #7c4dff, #b388ff);
+    border: none;
+    border-radius: 10px;
+    padding: 14px 30px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.3s;
+    box-shadow: 0 0 20px rgba(179,136,255,0.3);
+  }
+
+  .prestige-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 0 40px rgba(179,136,255,0.5);
+  }
+
+  .prestige-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .prestige-info {
+    font-size: 0.65rem;
+    color: var(--purple);
+    margin-top: 8px;
+  }
+
+  .reset-area { text-align: center; padding: 30px 0 50px; }
+
+  .reset-btn {
+    background: none;
+    border: 1px solid rgba(255,82,82,0.3);
+    border-radius: 6px;
+    padding: 8px 20px;
+    color: var(--red);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover { opacity: 1; border-color: var(--red); }
+
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    animation: particleFly 0.8s ease-out forwards;
+    z-index: 50;
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0) translateY(-60px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h1>₿ CRYPTO CLICKER</h1>
+    <div class="subtitle">Mine your way to the moon</div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-label">Balance</div>
+      <div class="stat-value" id="balance">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Per Second</div>
+      <div class="stat-value per-sec" id="persec">0/s</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total Mined</div>
+      <div class="stat-value per-sec" id="total">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Prestige ✦</div>
+      <div class="stat-value per-sec" id="prestige-display" style="color: var(--purple);">0</div>
+    </div>
+  </div>
+
+  <div class="coin-area">
+    <div class="coin-btn" id="coin-btn">
+      <span class="symbol">₿</span>
+    </div>
+  </div>
+  <div class="click-power">Click power: <span id="click-power-val">1</span> coin(s)</div>
+
+  <div class="section-title">⛏ Miners</div>
+  <div class="upgrades-grid" id="miners-grid"></div>
+
+  <div class="section-title">⚡ Upgrades</div>
+  <div class="upgrades-grid" id="upgrades-grid"></div>
+
+  <div class="section-title">✦ Prestige</div>
+  <div class="prestige-area">
+    <button class="prestige-btn" id="prestige-btn" disabled>PRESTIGE RESET</button>
+    <div class="prestige-info" id="prestige-info">Reach 10,000 coins to unlock prestige (2x all earnings)</div>
+  </div>
+
+  <div class="section-title">🏆 Achievements</div>
+  <div class="achievements-row" id="achievements-row"></div>
+
+  <div class="reset-area">
+    <button class="reset-btn" id="reset-btn">Reset All Progress</button>
+  </div>
+</div>
+
+<script>
+var game = {
+  coins: 0,
+  totalCoins: 0,
+  perSecond: 0,
+  prestigeLevel: 0,
+  prestigeMultiplier: 1,
+  miners: {},
+  upgrades: {},
+  achievements: {}
+};
+
+var MINERS = [
+  { id: 'usb',     name: 'USB Miner',       icon: '🔌', desc: 'A tiny USB stick miner.',           baseCost: 10,      baseRate: 0.1  },
+  { id: 'gpu',     name: 'GPU Rig',         icon: '🖥️', desc: 'Graphics card doing serious hashing.', baseCost: 100,    baseRate: 1    },
+  { id: 'asic',    name: 'ASIC Miner',      icon: '⚙️', desc: 'Purpose-built mining hardware.',     baseCost: 1100,    baseRate: 8    },
+  { id: 'farm',    name: 'Mining Farm',      icon: '🏭', desc: 'A warehouse of mining equipment.',   baseCost: 12000,   baseRate: 47   },
+  { id: 'quantum', name: 'Quantum Computer', icon: '🔮', desc: 'Quantum computing breaks hashes.',   baseCost: 130000,  baseRate: 260  },
+  { id: 'ai',      name: 'AI Network',       icon: '🤖', desc: 'Self-evolving AI mining network.',   baseCost: 1400000, baseRate: 1400 }
+];
+
+var UPGRADES = [
+  { id: 'click2', name: 'Better Mouse',       icon: '🖱️', desc: 'Double click power.',    cost: 100,    type: 'click', val: 2 },
+  { id: 'click3', name: 'Mechanical Keyboard', icon: '⌨️', desc: 'Triple click power.',    cost: 5000,   type: 'click', val: 3 },
+  { id: 'click4', name: 'Neural Link',         icon: '🧠', desc: 'x5 click power.',        cost: 100000, type: 'click', val: 5 },
+  { id: 'boost1', name: 'Overclock',           icon: '🔥', desc: 'All miners produce 2x.', cost: 2000,   type: 'prod',  val: 2 },
+  { id: 'boost2', name: 'Liquid Cooling',      icon: '❄️', desc: 'All miners produce 3x.', cost: 50000,  type: 'prod',  val: 3 },
+  { id: 'boost3', name: 'Solar Power',         icon: '☀️', desc: 'All miners produce 5x.', cost: 500000, type: 'prod',  val: 5 }
+];
+
+var ACHIEVEMENTS = [
+  { id: 'first',     icon: '⭐', name: 'First Coin',         check: function() { return game.totalCoins >= 1; } },
+  { id: 'hundred',   icon: '💯', name: '100 Coins',           check: function() { return game.totalCoins >= 100; } },
+  { id: 'thousand',  icon: '🥉', name: '1,000 Coins',         check: function() { return game.totalCoins >= 1000; } },
+  { id: 'tenk',      icon: '🥈', name: '10,000 Coins',        check: function() { return game.totalCoins >= 10000; } },
+  { id: 'hundredk',  icon: '🥇', name: '100,000 Coins',       check: function() { return game.totalCoins >= 100000; } },
+  { id: 'million',   icon: '💎', name: '1 Million Coins',     check: function() { return game.totalCoins >= 1000000; } },
+  { id: 'firstmine', icon: '⛏️', name: 'First Miner',         check: function() { var t=0; for(var k in game.miners) t+=game.miners[k]; return t>0; } },
+  { id: 'prestige1', icon: '✦',  name: 'First Prestige',      check: function() { return game.prestigeLevel >= 1; } },
+  { id: 'tenminer',  icon: '🏗️', name: '10 Miners Total',     check: function() { var t=0; for(var k in game.miners) t+=game.miners[k]; return t>=10; } },
+  { id: 'allminers', icon: '🌟', name: 'Own All Miner Types', check: function() { return MINERS.every(function(m) { return (game.miners[m.id]||0) > 0; }); } }
+];
+
+function fmt(n) {
+  if (n >= 1e12) return (n/1e12).toFixed(2) + 'T';
+  if (n >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(2) + 'K';
+  return Math.floor(n).toString();
+}
+
+function minerCost(miner) {
+  var owned = game.miners[miner.id] || 0;
+  return Math.floor(miner.baseCost * Math.pow(1.15, owned));
+}
+
+function getProductionMult() {
+  var m = game.prestigeMultiplier;
+  UPGRADES.forEach(function(u) {
+    if (game.upgrades[u.id] && u.type === 'prod') m *= u.val;
+  });
+  return m;
+}
+
+function getClickPower() {
+  var p = 1;
+  UPGRADES.forEach(function(u) {
+    if (game.upgrades[u.id] && u.type === 'click') p *= u.val;
+  });
+  return p * game.prestigeMultiplier;
+}
+
+function calcPerSecond() {
+  var total = 0;
+  var mult = getProductionMult();
+  MINERS.forEach(function(m) {
+    total += (game.miners[m.id] || 0) * m.baseRate;
+  });
+  game.perSecond = total * mult;
+}
+
+var minerCards = {};
+var upgradeCards = {};
+var achievementEls = {};
+
+function buildUI() {
+  var mg = document.getElementById('miners-grid');
+  mg.innerHTML = '';
+  minerCards = {};
+  MINERS.forEach(function(m) {
+    var c = document.createElement('div');
+    c.className = 'upgrade-card';
+    c.innerHTML =
+      '<div class="upgrade-icon">' + m.icon + '</div>' +
+      '<div class="upgrade-name">' + m.name + '</div>' +
+      '<div class="upgrade-desc" id="md-' + m.id + '"></div>' +
+      '<div class="upgrade-bottom">' +
+        '<div class="upgrade-cost" id="mc-' + m.id + '"></div>' +
+        '<div class="upgrade-owned" id="mo-' + m.id + '"></div>' +
+      '</div>';
+    c.addEventListener('click', function() { buyMiner(m); });
+    mg.appendChild(c);
+    minerCards[m.id] = c;
+  });
+
+  var ug = document.getElementById('upgrades-grid');
+  ug.innerHTML = '';
+  upgradeCards = {};
+  UPGRADES.forEach(function(u) {
+    var c = document.createElement('div');
+    c.className = 'upgrade-card';
+    c.innerHTML =
+      '<div class="upgrade-icon">' + u.icon + '</div>' +
+      '<div class="upgrade-name">' + u.name + '</div>' +
+      '<div class="upgrade-desc">' + u.desc + '</div>' +
+      '<div class="upgrade-bottom">' +
+        '<div class="upgrade-cost">₿ ' + fmt(u.cost) + '</div>' +
+        '<div class="upgrade-owned">One-time</div>' +
+      '</div>';
+    c.addEventListener('click', function() { buyUpgrade(u); });
+    ug.appendChild(c);
+    upgradeCards[u.id] = c;
+  });
+
+  var ar = document.getElementById('achievements-row');
+  ar.innerHTML = '';
+  achievementEls = {};
+  ACHIEVEMENTS.forEach(function(a) {
+    var d = document.createElement('div');
+    d.className = 'achievement';
+    d.innerHTML = '<span class="achievement-icon">' + a.icon + '</span><span>' + a.name + '</span>';
+    ar.appendChild(d);
+    achievementEls[a.id] = d;
+  });
+}
+
+function updateDisplay() {
+  document.getElementById('balance').textContent = fmt(game.coins);
+  document.getElementById('persec').textContent = fmt(game.perSecond) + '/s';
+  document.getElementById('total').textContent = fmt(game.totalCoins);
+  document.getElementById('click-power-val').textContent = fmt(getClickPower());
+  document.getElementById('prestige-display').textContent = game.prestigeLevel;
+
+  var pm = getProductionMult();
+  MINERS.forEach(function(m) {
+    var cost = minerCost(m);
+    var owned = game.miners[m.id] || 0;
+    var card = minerCards[m.id];
+    if (!card) return;
+    if (game.coins < cost) { card.classList.add('locked'); } else { card.classList.remove('locked'); }
+    document.getElementById('md-' + m.id).textContent = m.desc + ' (+' + (m.baseRate * pm).toFixed(1) + '/s each)';
+    document.getElementById('mc-' + m.id).textContent = '₿ ' + fmt(cost);
+    document.getElementById('mo-' + m.id).textContent = 'Owned: ' + owned;
+  });
+
+  var allBought = true;
+  UPGRADES.forEach(function(u) {
+    var card = upgradeCards[u.id];
+    if (!card) return;
+    if (game.upgrades[u.id]) { card.style.display = 'none'; }
+    else {
+      allBought = false;
+      card.style.display = '';
+      if (game.coins < u.cost) { card.classList.add('locked'); } else { card.classList.remove('locked'); }
+    }
+  });
+
+  var dm = document.getElementById('all-done');
+  if (allBought && !dm) {
+    var d = document.createElement('div');
+    d.id = 'all-done';
+    d.style.cssText = 'grid-column:1/-1;text-align:center;color:var(--text-dim);padding:20px;font-size:0.8rem;';
+    d.textContent = 'All upgrades purchased! 🎉';
+    document.getElementById('upgrades-grid').appendChild(d);
+  } else if (!allBought && dm) { dm.remove(); }
+
+  var pb = document.getElementById('prestige-btn');
+  var pi = document.getElementById('prestige-info');
+  if (game.totalCoins >= 10000) {
+    pb.disabled = false;
+    pi.textContent = 'Reset everything for ' + (game.prestigeLevel + 1) + 'x earnings multiplier';
+  } else {
+    pb.disabled = true;
+    pi.textContent = 'Reach 10,000 total coins to unlock prestige (currently ' + fmt(game.totalCoins) + ')';
+  }
+
+  ACHIEVEMENTS.forEach(function(a) {
+    var el = achievementEls[a.id];
+    if (!el) return;
+    if (game.achievements[a.id]) { el.classList.add('unlocked'); } else { el.classList.remove('unlocked'); }
+  });
+}
+
+function buyMiner(miner) {
+  var cost = minerCost(miner);
+  if (game.coins >= cost) {
+    game.coins -= cost;
+    game.miners[miner.id] = (game.miners[miner.id] || 0) + 1;
+    calcPerSecond();
+    updateDisplay();
+  }
+}
+
+function buyUpgrade(upgrade) {
+  if (game.coins >= upgrade.cost && !game.upgrades[upgrade.id]) {
+    game.coins -= upgrade.cost;
+    game.upgrades[upgrade.id] = true;
+    calcPerSecond();
+    updateDisplay();
+    showToast('Upgrade Purchased!', upgrade.name);
+  }
+}
+
+document.getElementById('coin-btn').addEventListener('click', function(e) {
+  var amount = getClickPower();
+  game.coins += amount;
+  game.totalCoins += amount;
+
+  var ft = document.createElement('div');
+  ft.className = 'float-text';
+  ft.textContent = '+' + fmt(amount);
+  ft.style.left = (e.clientX - 20) + 'px';
+  ft.style.top = (e.clientY - 20) + 'px';
+  document.body.appendChild(ft);
+  setTimeout(function() { ft.remove(); }, 1000);
+
+  for (var i = 0; i < 4; i++) {
+    var p = document.createElement('div');
+    p.className = 'particle';
+    var sz = Math.random() * 6 + 3;
+    p.style.width = sz + 'px';
+    p.style.height = sz + 'px';
+    p.style.background = 'hsl(' + (35 + Math.random()*20) + ', 100%, ' + (60 + Math.random()*20) + '%)';
+    p.style.left = (e.clientX + (Math.random()-0.5)*60) + 'px';
+    p.style.top = (e.clientY + (Math.random()-0.5)*60) + 'px';
+    document.body.appendChild(p);
+    setTimeout(function(el) { el.remove(); }, 800, p);
+  }
+
+  updateDisplay();
+});
+
+document.getElementById('prestige-btn').addEventListener('click', function() {
+  if (game.totalCoins < 10000) return;
+  if (!confirm('Reset coins and miners for a permanent earnings multiplier?')) return;
+  game.prestigeLevel++;
+  game.coins = 0;
+  game.totalCoins = 0;
+  game.miners = {};
+  game.upgrades = {};
+  game.prestigeMultiplier = game.prestigeLevel + 1;
+  calcPerSecond();
+  buildUI();
+  updateDisplay();
+  showToast('✦ PRESTIGE!', 'Now at ' + game.prestigeMultiplier + 'x earnings!');
+});
+
+document.getElementById('reset-btn').addEventListener('click', function() {
+  if (!confirm('Reset ALL progress including prestige?')) return;
+  game = { coins:0, totalCoins:0, perSecond:0, prestigeLevel:0, prestigeMultiplier:1, miners:{}, upgrades:{}, achievements:{} };
+  calcPerSecond();
+  buildUI();
+  updateDisplay();
+  try { localStorage.removeItem('cryptoClickerSave'); } catch(e) {}
+});
+
+function showToast(title, msg) {
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = '<div class="toast-title">' + title + '</div><div>' + msg + '</div>';
+  document.body.appendChild(t);
+  setTimeout(function() { t.remove(); }, 3000);
+}
+
+function checkAchievements() {
+  ACHIEVEMENTS.forEach(function(a) {
+    if (!game.achievements[a.id] && a.check()) {
+      game.achievements[a.id] = true;
+      showToast('🏆 Achievement!', a.name);
+    }
+  });
+}
+
+function saveGame() {
+  try { localStorage.setItem('cryptoClickerSave', JSON.stringify(game)); } catch(e) {}
+}
+
+function loadGame() {
+  try {
+    var s = localStorage.getItem('cryptoClickerSave');
+    if (s) {
+      var p = JSON.parse(s);
+      game.coins = p.coins || 0;
+      game.totalCoins = p.totalCoins || 0;
+      game.prestigeLevel = p.prestigeLevel || 0;
+      game.prestigeMultiplier = p.prestigeMultiplier || 1;
+      game.miners = p.miners || {};
+      game.upgrades = p.upgrades || {};
+      game.achievements = p.achievements || {};
+      calcPerSecond();
+    }
+  } catch(e) {}
+}
+
+loadGame();
+buildUI();
+updateDisplay();
+
+setInterval(function() {
+  if (game.perSecond > 0) {
+    game.coins += game.perSecond / 10;
+    game.totalCoins += game.perSecond / 10;
+  }
+  checkAchievements();
+  updateDisplay();
+}, 100);
+
+setInterval(saveGame, 15000);
+window.addEventListener('beforeunload', saveGame);
+</script>
+</body>
+</html>
